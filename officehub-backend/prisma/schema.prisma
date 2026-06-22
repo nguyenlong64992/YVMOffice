@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Users & Auth ──────────────────────────────────────────────
+model User {
+  id          Int       @id @default(autoincrement())
+  username    String    @unique
+  email       String?   @unique
+  password    String
+  name        String
+  initials    String
+  role        String    @default("employee") // admin | manager | employee
+  dept        String?
+  roleTitle   String?
+  lang        String    @default("vi")
+  permissions Json?     // { dashboard, workflow, devices, documents, employees, settings }
+  employeeId  String?   // link to Employee record
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workflows   Workflow[]
+  announcements Announcement[]
+
+  @@map("users")
+}
+
+// ── Employees ─────────────────────────────────────────────────
+model Employee {
+  id        String   @id @default(cuid())
+  name      String
+  username  String?
+  email     String?
+  dept      String?
+  roleTitle String?
+  role      String   @default("employee")
+  avatar    String?  // path to uploaded file
+  color     String   @default("#EEEDFE")
+  tc        String   @default("#534AB7")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  devices   DeviceAssignment[]
+
+  @@map("employees")
+}
+
+// ── Departments & Positions ───────────────────────────────────
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("departments")
+}
+
+model Position {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  permissions Json?    // { dashboard, workflow, devices, documents, employees, settings }
+  createdAt   DateTime @default(now())
+
+  @@map("positions")
+}
+
+// ── Workflow Templates ────────────────────────────────────────
+model WorkflowTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  icon        String   @default("ti-file-text")
+  steps       Json     // array of { id, label, approver }
+  followers   Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workflows   Workflow[]
+
+  @@map("workflow_templates")
+}
+
+// ── Workflow Instances ────────────────────────────────────────
+model Workflow {
+  id         String   @id @default(cuid())
+  title      String
+  status     String   @default("pending") // pending | done
+  progress   Int      @default(0)
+  steps      Json     // array of { label, status, approver, stamp }
+  followers  Json     @default("[]")
+  assignee   Json     // { name, initials }
+  templateId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  template   WorkflowTemplate? @relation(fields: [templateId], references: [id])
+  createdBy  User              @relation(fields: [createdById], references: [id])
+  createdById Int
+
+  @@map("workflows")
+}
+
+// ── Devices ───────────────────────────────────────────────────
+model Device {
+  id           String   @id @default(cuid())
+  name         String
+  brand        String?
+  type         String
+  serial       String   @unique
+  status       String   @default("available") // available | assigned | maintenance
+  assignedDate String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignments  DeviceAssignment[]
+
+  @@map("devices")
+}
+
+model DeviceAssignment {
+  id         String   @id @default(cuid())
+  deviceId   String
+  employeeId String
+  assignedAt DateTime @default(now())
+
+  device     Device   @relation(fields: [deviceId], references: [id])
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  @@unique([deviceId, employeeId])
+  @@map("device_assignments")
+}
+
+// ── Documents ─────────────────────────────────────────────────
+model Document {
+  id          String   @id @default(cuid())
+  name        String
+  fileType    String
+  size        Int?
+  category    String   @default("Khác")
+  description String?
+  filePath    String   // path on disk
+  uploadedBy  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("documents")
+}
+
+// ── Announcements ─────────────────────────────────────────────
+model Announcement {
+  id         String   @id @default(cuid())
+  title      String
+  type       String   @default("announcement")
+  badgeLabel String?
+  to         String   @default("Toàn công ty")
+  dotColor   String   @default("#534AB7")
+  badge      String   @default("badge-purple")
+  createdAt  DateTime @default(now())
+
+  createdBy   User @relation(fields: [createdById], references: [id])
+  createdById Int
+
+  @@map("announcements")
+}
+
+// ── Activity Log ──────────────────────────────────────────────
+model ActivityLog {
+  id        String   @id @default(cuid())
+  name      String
+  initials  String
+  desc      String
+  color     String   @default("#EEEDFE")
+  tc        String   @default("#534AB7")
+  createdAt DateTime @default(now())
+
+  @@map("activity_logs")
+}

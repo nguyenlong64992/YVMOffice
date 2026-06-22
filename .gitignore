@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+uploads/
+*.log
+
+officehub/node_modules/
+officehub/dist/
+officehub/.env
+
+officehub-backend/node_modules/
+officehub-backend/uploads/
+officehub-backend/.env
